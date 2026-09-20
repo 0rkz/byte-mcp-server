@@ -271,7 +271,7 @@ export async function queryFact(params) {
     }
     if (publishers.length === 0) {
         return {
-            error: "No fact-oracle publishers registered. Register one via byte-fact-oracle-feed and stake 100 PPB on DataRegistry.",
+            error: "No fact-oracle publishers matched on the indexer (check topic_filter / min_publisher_pqs). No query was posted and nothing was spent.",
         };
     }
     // 2. Snapshot block height BEFORE posting query so the event watcher's window

@@ -275,8 +275,8 @@ function createMcpServer() {
             address: z.string().describe("Ethereum address (0x...)"),
         },
         outputSchema: {
-            usdc: z.string().optional().describe("USDC balance (atomic, 6 decimals)"),
-            eth: z.string().optional().describe("ETH balance (wei)"),
+            usdc: z.string().optional().describe("USDC balance as a decimal string in whole USDC (e.g. '12.5') — already scaled by 6 decimals, not atomic units"),
+            eth: z.string().optional().describe("ETH balance as a decimal string in whole ETH (e.g. '0.01') — already scaled by 18 decimals, not wei"),
             address: z.string().optional().describe("Echoed address"),
         },
         annotations: {
@@ -320,8 +320,8 @@ function createMcpServer() {
                 .object({
                 publisher: z.string().optional().describe("Publisher address for the feed"),
                 topic: z.string().optional().describe("Topic identifier"),
-                pricePerKB: z.string().optional().describe("DEPRECATED (misnamed): identical to pricePerCall — the same gateway-reported per-call price, not a per-KB rate. Use pricePerCall. Removed next release."),
-                pricePerCall: z.string().optional().describe("Per-call price exactly as the gateway catalog reports it — a dollar-formatted string (examples: '$0.0050', '$0.100'); empty string if the catalog omits a price. This server does not normalize or convert it, so do not assume atomic units. The 402 challenge is the source of truth for what you will actually pay."),
+                pricePerKB: z.string().optional().describe("DEPRECATED (misnamed): identical to pricePerCall — the same gateway-reported per-call price, not a per-KB rate. Use pricePerCall. Removal is scheduled for a future minor, not before 0.14."),
+                pricePerCall: z.string().optional().describe("Per-call price exactly as the gateway catalog reports it — normally the catalog's `price`, a dollar-formatted string (examples: '$0.0050', '$0.100'); if the catalog supplies only `priceAtomic`, that atomic µUSDC value (e.g. '5000') passes through instead; empty string if it supplies neither. This server does not normalize or convert it, so do not assume either unit. The 402 challenge is the source of truth for what you will actually pay."),
                 frequency: z.number().optional().describe("Expected publish cadence in seconds"),
             })
                 .passthrough())

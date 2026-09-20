@@ -14,12 +14,13 @@ interface FeedInfo {
   /**
    * DEPRECATED (misnamed): identical to pricePerCall — the same
    * gateway-reported per-call price, not a per-KB rate. Use pricePerCall.
-   * Removed next release.
+   * Removal is scheduled for a future minor, not before 0.14.
    */
   pricePerKB: string;
-  /** Per-call price exactly as the gateway catalog reports it — a
-   * dollar-formatted string (examples: "$0.0050", "$0.100"), or "" when the
-   * catalog omits a price. Not normalized or converted here. Identical to
+  /** Per-call price exactly as the gateway catalog reports it — normally the
+   * catalog's `price`, a dollar-formatted string (examples: "$0.0050",
+   * "$0.100"); the atomic µUSDC `priceAtomic` when that is all the catalog
+   * supplies; "" when it supplies neither. Not normalized or converted here. Identical to
    * pricePerKB above — same source value, just named correctly. */
   pricePerCall: string;
   frequency: number;
