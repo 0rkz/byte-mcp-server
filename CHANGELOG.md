@@ -4,26 +4,30 @@
 
 - **HTTP transport listens on 127.0.0.1 by default.** It used to listen on every interface. Set
   `MCP_HTTP_HOST=0.0.0.0` to accept connections from other machines or from outside a container
-  (the bundled Dockerfile sets it). The stdio transport is unchanged.
+  (the repository's Dockerfile sets it). The stdio transport is unchanged.
 
 ## 0.13.1 — 2026-09-20
 
-**Patch: four served strings corrected to match what the code already does.** No tool,
+The hosted MCP server has served this version since 2026-09-20, the date in this heading. The npm
+release may be later; the registry shows its date.
+
+**Patch: four items corrected to match what the code already does.** No tool,
 parameter or return value changes. An agent reads these strings, so each one was wrong in a way
 it could act on.
 
 - **`byte_get_token_balances` output schema.** `usdc` was described as "atomic, 6 decimals" and
   `eth` as "wei", but the tool returns `formatUnits` / `formatEther` decimal strings
   (`'12.5'`, `'0.01'`). An agent that trusted the old text would read a 12.5 USDC balance as
-  0.0000125. Both descriptions now say "decimal string, already scaled".
-- **`byte_query_fact` no-publisher error.** It told the agent to "register via
-  byte-fact-oracle-feed and stake 100 PPB on DataRegistry". No public package has that name and
-  there is no PPB token (`src/lib/config.ts`). It now says no publisher matched the filters, and
+  0.0000125. Both descriptions now say "decimal string" and "already scaled".
+- **`byte_query_fact` no-publisher error.** It told the agent: "Register one via
+  byte-fact-oracle-feed and stake 100 PPB on DataRegistry." That name is not a real package (the
+  byte-mcp-server maintainers reserved it as an empty placeholder on 2026-12-15) and there is no
+  PPB token (`src/lib/config.ts`). It now says no publisher matched the filters, and
   that no query was posted and nothing was spent (the return precedes every on-chain call).
 - **`byte_list_feeds` `pricePerCall`.** The description promised a dollar-formatted string or an
   empty string, but `src/tools/search.ts` falls back to the catalog's atomic `priceAtomic` when
-  `price` is absent. The description now names that fallback. Not reachable against today's
-  gateway, whose `price` is always set; fixed so the text matches the code (VER 2 MEDIUM-1).
+  `price` is absent. The description now names that fallback. Not reachable against the
+  gateway as checked on 2026-09-18, whose `price` was always set; fixed so the text matches the code.
 - **`byte_list_feeds` `pricePerKB` deprecation notice.** 0.13.0 told agents the field was "Removed
   next release", and 0.13.1 is that release; the field is still here. Removing it breaks callers, so
   the field stays and the notice now reads "removal is scheduled for a future minor, not before
