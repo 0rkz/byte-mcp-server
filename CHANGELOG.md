@@ -5,6 +5,11 @@
 - **HTTP transport listens on 127.0.0.1 by default.** It used to listen on every interface. Set
   `MCP_HTTP_HOST=0.0.0.0` to accept connections from other machines or from outside a container
   (the repository's Dockerfile sets it). The stdio transport is unchanged.
+- **HTTP transport: request-body errors get a JSON-RPC error reply.** A request body that is not
+  valid JSON, is larger than 102400 bytes, or cannot be read used to get Express's default HTML
+  error page, which could include a stack trace. It now gets a JSON-RPC error with HTTP status 400,
+  413 or 415. Any other unexpected error gets a JSON-RPC "Internal error" with HTTP status 500,
+  unless a reply has already started. The stdio transport is unchanged.
 
 ## 0.13.1 — 2026-09-20
 

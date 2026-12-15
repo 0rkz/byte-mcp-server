@@ -3,7 +3,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
-import express, { type Request, type Response } from "express";
+import express, { type NextFunction, type Request, type Response } from "express";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { searchPublishers, listFeeds } from "./tools/search.js";
@@ -1121,7 +1121,20 @@ async function main() {
     const port = Number(process.env.PORT ?? 8787);
     const host = process.env.MCP_HTTP_HOST || "127.0.0.1";
     const app = express();
-    app.use(express.json());
+    // Request-body limit, stated explicitly: 100 KiB = 102400 bytes, body-parser's own default,
+    // so behaviour is unchanged. The 413 reply below states this number.
+    const BODY_LIMIT_BYTES = 100 * 1024;
+    // Every error the JSON body reader passes on is marked here, at its source, so the handler
+    // below can tell a body fault from any other error. A body that claims a compression it does
+    // not have (Content-Encoding gzip/deflate/br) fails with status 400 and no err.type.
+    const bodyErrors = new WeakSet<object>();
+    const jsonBody = express.json({ limit: BODY_LIMIT_BYTES });
+    app.use((req: Request, res: Response, next: NextFunction) =>
+      jsonBody(req, res, (err?: unknown) => {
+        if (typeof err === "object" && err !== null) bodyErrors.add(err);
+        next(err);
+      }),
+    );
 
     // One transport (+ dedicated McpServer) per MCP session. Smithery / Claude /
     // Cursor each get their own session; initialize requests spawn a new
@@ -1415,6 +1428,66 @@ async function main() {
         maxSessions: MAX_SESSIONS,
       }),
     );
+
+    // Final error handler, registered after every route. Express's default handler answers with
+    // an HTML page that can carry a stack trace and file paths. This one answers with a fixed
+    // JSON-RPC body and never puts err.message, err.body, err.expose or the stack in a reply.
+    // The parse, size and encoding rows are picked by body-parser's err.type; the other-4xx row by
+    // the error coming from the body reader. Anything else is an opaque 500.
+    const oneLine = (v: unknown): string => {
+      try {
+        return String(v).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, " ").slice(0, 300);
+      } catch {
+        return "(unprintable)";
+      }
+    };
+    app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+      // A reply already started: let Express close the connection; no second body.
+      if (res.headersSent) return next(err);
+      const e = (typeof err === "object" && err !== null ? err : {}) as {
+        type?: unknown;
+        status?: unknown;
+        statusCode?: unknown;
+        message?: unknown;
+      };
+      const status = e.status !== undefined ? e.status : e.statusCode;
+      let httpStatus: number;
+      let code: number;
+      let message: string;
+      if (e.type === "entity.parse.failed") {
+        httpStatus = 400;
+        code = -32700;
+        message = "Parse error: Invalid JSON";
+      } else if (e.type === "entity.too.large") {
+        httpStatus = 413;
+        code = -32000;
+        message = `Payload Too Large: Request body must not exceed ${BODY_LIMIT_BYTES} bytes`;
+      } else if (e.type === "encoding.unsupported" || e.type === "charset.unsupported") {
+        httpStatus = 415;
+        code = -32000;
+        message = "Unsupported Media Type: request body encoding or charset is not supported";
+      } else if (
+        bodyErrors.has(e) &&
+        typeof status === "number" &&
+        Number.isInteger(status) &&
+        status >= 400 &&
+        status <= 499
+      ) {
+        // Any other error from the body reader (request.aborted, request.size.invalid, a corrupt
+        // compressed body, ...) with a 4xx status: that status.
+        httpStatus = status;
+        code = -32000;
+        message = "Bad Request: request body could not be read";
+      } else {
+        // Only 500s are logged: one bounded line (control characters and U+2028/U+2029 become
+        // spaces, at most 300 chars), never err.body (the raw request bytes).
+        console.error(`HTTP error handler: unexpected error: ${oneLine(e.message)}`);
+        httpStatus = 500;
+        code = -32603;
+        message = "Internal error";
+      }
+      res.status(httpStatus).json({ jsonrpc: "2.0", error: { code, message }, id: null });
+    });
 
     app.listen(port, host, () => {
       console.error(`PayPerByte MCP server (HTTP) listening on ${host}:${port}`);
