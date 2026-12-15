@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **HTTP transport listens on 127.0.0.1 by default.** It used to listen on every interface. Set
+  `MCP_HTTP_HOST=0.0.0.0` to accept connections from other machines or from outside a container
+  (the bundled Dockerfile sets it). The stdio transport is unchanged.
+
 ## 0.13.1 — 2026-09-20
 
 **Patch: four served strings corrected to match what the code already does.** No tool,

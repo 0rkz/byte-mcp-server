@@ -1119,6 +1119,7 @@ async function main() {
 
   if (useHttp) {
     const port = Number(process.env.PORT ?? 8787);
+    const host = process.env.MCP_HTTP_HOST || "127.0.0.1";
     const app = express();
     app.use(express.json());
 
@@ -1415,8 +1416,8 @@ async function main() {
       }),
     );
 
-    app.listen(port, () => {
-      console.error(`PayPerByte MCP server (HTTP) listening on :${port}`);
+    app.listen(port, host, () => {
+      console.error(`PayPerByte MCP server (HTTP) listening on ${host}:${port}`);
     });
   } else {
     const server = createMcpServer();

@@ -20,4 +20,7 @@ RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 COPY dist/ ./dist/
 
 # Stdio MCP — no port to expose. The container runs as long as stdin is open.
+# If run with --http instead, listen on every interface inside the container so
+# `docker run -p` can reach it (the package default is 127.0.0.1).
+ENV MCP_HTTP_HOST=0.0.0.0
 ENTRYPOINT ["node", "dist/index.js"]

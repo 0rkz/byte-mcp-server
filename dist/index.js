@@ -995,6 +995,7 @@ async function main() {
     const useHttp = process.argv.includes("--http") || process.env.MCP_TRANSPORT === "http";
     if (useHttp) {
         const port = Number(process.env.PORT ?? 8787);
+        const host = process.env.MCP_HTTP_HOST || "127.0.0.1";
         const app = express();
         app.use(express.json());
         // One transport (+ dedicated McpServer) per MCP session. Smithery / Claude /
@@ -1277,8 +1278,8 @@ async function main() {
             sessions: Object.keys(transports).length,
             maxSessions: MAX_SESSIONS,
         }));
-        app.listen(port, () => {
-            console.error(`PayPerByte MCP server (HTTP) listening on :${port}`);
+        app.listen(port, host, () => {
+            console.error(`PayPerByte MCP server (HTTP) listening on ${host}:${port}`);
         });
     }
     else {
